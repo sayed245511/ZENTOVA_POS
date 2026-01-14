@@ -1,0 +1,1698 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ZENTOVA PRO POS (Ultimate Edition)</title>
+    
+    <meta name="theme-color" content="#006a4e">
+    <link rel="manifest" href="manifest.json">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Almarai:wght@300;400;700;800&family=Hind+Siliguri:wght@300;400;500;600;700&family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
+    
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script> 
+    <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script> 
+    <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script> 
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
+    <script src="https://unpkg.com/dexie@3.2.2/dist/dexie.js"></script>
+    <script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
+
+    <style>
+        /* --- GLOBAL VARIABLES & THEME --- */
+        :root {
+            --primary: #006a4e; 
+            --secondary: #d63031;
+            --bg-light: #f8f9fa; 
+            --text-dark: #2d3436;
+            --white: #ffffff; 
+            --glass: rgba(255, 255, 255, 0.95);
+        }
+        
+        body { 
+            background-color: var(--bg-light); 
+            font-family: 'Poppins', sans-serif; 
+            color: var(--text-dark); 
+            padding-bottom: 80px; 
+            overflow-x: hidden; 
+        }
+        
+        [lang="bn"] body { font-family: 'Hind Siliguri', sans-serif; }
+        [lang="ar"] body { font-family: 'Almarai', sans-serif; }
+        [dir="rtl"] .dropdown-menu { text-align: right; }
+        
+        /* --- UI COMPONENTS --- */
+        .card-premium { 
+            border: none; 
+            border-radius: 15px; 
+            box-shadow: 0 5px 20px rgba(0,0,0,0.05); 
+            background: var(--white); 
+            transition: transform 0.2s; 
+        }
+        .card-premium:active { transform: scale(0.98); }
+        
+        .btn-primary-custom { 
+            background: var(--primary); 
+            border: none; 
+            color: white; 
+            border-radius: 10px; 
+            padding: 10px 20px; 
+            box-shadow: 0 4px 15px rgba(0, 106, 78, 0.3); 
+            transition: all 0.3s; 
+        }
+        .btn-primary-custom:hover { background: #004d38; color: white; }
+        
+        .btn-danger-custom { 
+            background: var(--secondary); 
+            border: none; 
+            color: white; 
+            border-radius: 10px; 
+            padding: 10px 20px; 
+            box-shadow: 0 4px 15px rgba(214, 48, 49, 0.3); 
+        }
+        /* --- LAYOUT & NAV --- */
+        .app-header { 
+            position: sticky; 
+            top: 0; 
+            z-index: 1000; 
+            background: var(--glass); 
+            backdrop-filter: blur(10px); 
+            border-bottom: 1px solid rgba(0,0,0,0.05); 
+            padding: 15px; 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+        }
+        .bottom-nav { 
+            position: fixed; 
+            bottom: 0; 
+            left: 0; 
+            width: 100%; 
+            background: var(--white); 
+            box-shadow: 0 -5px 20px rgba(0,0,0,0.05); 
+            display: flex; 
+            justify-content: space-around; 
+            padding: 10px 0; 
+            z-index: 1000; 
+            border-top-left-radius: 20px; 
+            border-top-right-radius: 20px; 
+        }
+        .nav-item { 
+            text-align: center; 
+            color: #b2bec3; 
+            cursor: pointer; 
+            transition: all 0.3s; 
+            display: none; 
+        }
+        .nav-item.show-nav { display: block; }
+        .nav-item i { font-size: 20px; margin-bottom: 4px; display: block; }
+        .nav-item span { font-size: 10px; font-weight: 600; }
+        .nav-item.active { color: var(--primary); transform: translateY(-5px); }
+
+        /* --- PRODUCT & POS STYLES --- */
+        .product-thumb { width: 40px; height: 40px; object-fit: cover; border-radius: 5px; background: #eee; }
+        .pos-img { 
+            height: 80px; 
+            width: 100%; 
+            object-fit: contain; 
+            background: #f9f9f9; 
+            border-radius: 10px 10px 0 0; 
+            margin-bottom: 5px; 
+        }
+
+        /* --- OVERLAYS --- */
+        #login-overlay, #activation-overlay { 
+            position: fixed; 
+            top: 0; 
+            left: 0; 
+            width: 100%; 
+            height: 100%; 
+            background: linear-gradient(135deg, var(--primary), #004d38); 
+            z-index: 9999; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+        }
+        .login-box { 
+            background: white; 
+            padding: 40px; 
+            border-radius: 20px; 
+            width: 90%; 
+            max-width: 400px; 
+            text-align: center; 
+            box-shadow: 0 20px 50px rgba(0,0,0,0.3); 
+        }
+        .expired-bg { background: linear-gradient(135deg, #d63031, #630000) !important; color: white !important; }
+        
+        .hide { display: none !important; }
+        #loading-overlay { 
+            position: fixed; 
+            top: 0; 
+            left: 0; 
+            width: 100%; 
+            height: 100%; 
+            background: rgba(255,255,255,0.8); 
+            z-index: 10000; 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+        }
+
+        /* --- PRINT STYLES --- */
+        #print-area { display: none; }
+        
+        @media print {
+            body * { visibility: hidden; }
+            #login-overlay, #activation-overlay, .app-header, .bottom-nav, .container, .modal, #floating-cart-btn, #scanner-container { display: none !important; }
+            
+            #print-area { 
+                display: block !important; 
+                visibility: visible !important; 
+                position: absolute; left: 0; top: 0; width: 100%; margin: 0; padding: 0;
+            }
+            #print-area * { visibility: visible !important; }
+            
+            @page { margin: 0; padding: 0; size: auto; }
+            
+            .printer-wrapper {
+                width: 100%;
+                max-width: 300px;
+                margin: 0 auto;
+                padding: 5px;
+                font-family: 'Courier New', Courier, monospace;
+                color: black;
+            }
+            
+            [lang="ar"] #print-area { direction: rtl; text-align: right; }
+            
+            .print-table { width: 100%; border-collapse: collapse; font-size: 11px; }
+            .print-table th { border-bottom: 1px dashed #000; text-align: left; padding: 2px 0; }
+            .print-table td { padding: 2px 0; vertical-align: top; }
+            .print-divider { border-top: 1px dashed #000; margin: 5px 0; }
+            .text-right { text-align: right; }
+            .fw-bold { font-weight: bold; }
+        }
+    </style>
+</head>
+<body>
+  <div id="loading-overlay" class="hide">
+        <div class="spinner-border text-success" role="status">
+            <span class="visually-hidden">Loading...</span>
+        </div>
+    </div>
+
+    <div id="activation-overlay" class="hide">
+        <div class="login-box" id="act-box-content">
+            <h2 class="fw-bold text-success mb-2">ACTIVATE PRO</h2>
+            <p class="text-muted small mb-3" id="act-subtext">Secure Offline System</p>
+            
+            <div class="bg-light p-2 rounded mb-3 border">
+                <small class="text-muted d-block" style="font-size:10px;">YOUR REQUEST CODE</small>
+                <h3 class="fw-bold text-dark m-0 letter-spacing-2" id="display-req-code">----</h3>
+            </div>
+            
+            <form onsubmit="event.preventDefault(); activateSoftware();">
+                <input type="text" id="act-name" class="form-control mb-3 text-center rounded-pill" placeholder="Enter Shop Name" required>
+                <input type="text" id="act-key" class="form-control mb-4 text-center rounded-pill" placeholder="Enter License Key" required>
+                <button type="submit" class="btn btn-primary-custom w-100 fw-bold">
+                    ACTIVATE <i class="fas fa-check-circle ms-2"></i>
+                </button>
+            </form>
+            
+            <p id="act-error" class="text-danger small mt-2 hide">Invalid Key!</p>
+            
+            <div class="mt-3 border-top pt-2">
+                 <button onclick="document.getElementById('json-restore-input').click()" class="btn btn-sm btn-link text-muted">Restore Backup Data</button>
+                 <input type="file" id="json-restore-input" class="hide" onchange="restoreData(this)">
+            </div>
+        </div>
+    </div>
+
+    <div id="login-overlay" class="hide">
+        <div class="login-box">
+            <h2 class="fw-bold text-success mb-1" id="login-shop-title">ZENTOVA</h2>
+            <p class="text-muted small mb-4">Ultimate Retail Solution</p>
+            
+            <form onsubmit="event.preventDefault(); login();">
+                <input type="text" id="login-user" class="form-control mb-3 text-center rounded-pill" placeholder="Username">
+                <input type="password" id="login-pass" class="form-control mb-4 text-center rounded-pill" placeholder="Password">
+                <button type="submit" class="btn btn-primary-custom w-100 fw-bold">
+                    LOGIN <i class="fas fa-arrow-right ms-2"></i>
+                </button>
+            </form>
+            
+            <p id="login-error" class="text-danger small mt-2 hide">Wrong Username or Password!</p>
+            <p id="license-timer" class="text-muted small mt-3" style="font-size: 11px; font-weight: 500;">Checking License...</p>
+        </div>
+    </div>
+
+    <div id="main-app" class="hide">
+        
+        <header class="app-header">
+            <div class="d-flex align-items-center gap-2">
+                <div class="bg-light rounded-circle p-2 text-success"><i class="fas fa-store"></i></div>
+                <div class="lh-1">
+                    <h6 class="m-0 fw-bold" id="header-shop-name">ZENTOVA</h6>
+                    <small class="text-muted" id="header-branch-name"></small>
+                </div>
+            </div>
+            
+            <div class="d-flex gap-3">
+                <select id="ceo-branch-select" class="form-select form-select-sm hide" style="width: auto; border-radius: 20px;" onchange="switchBranch(this.value)"></select>
+
+                <button onclick="toggleScanner()" class="btn btn-sm btn-light rounded-circle shadow-sm"><i class="fas fa-qrcode text-dark"></i></button>
+                
+                <div class="dropdown">
+                    <button class="btn btn-sm btn-light rounded-circle shadow-sm" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                        <i class="fas fa-globe text-dark"></i>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end shadow border-0">
+                        <li><a class="dropdown-item" href="#" onclick="changeLang('en')">🇺🇸 English</a></li>
+                        <li><a class="dropdown-item" href="#" onclick="changeLang('bn')">🇧🇩 বাংলা</a></li>
+                        <li><a class="dropdown-item" href="#" onclick="changeLang('ar')">🇸🇦 العربية</a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a class="dropdown-item" href="#" onclick="openChangePasswordModal()" data-i18n="change_pass">Change Password</a></li>
+                        <li><a class="dropdown-item text-danger" href="#" onclick="logout()" data-i18n="logout">Logout</a></li>
+                    </ul>
+                </div>
+            </div>
+        </header>
+
+        <div id="scanner-container" class="hide bg-dark p-2 text-center" style="position:fixed; top:60px; left:0; width:100%; z-index:1001;">
+            <div id="reader" style="width:100%; border-radius:10px; overflow:hidden;"></div>
+            <button onclick="toggleScanner()" class="btn btn-danger btn-sm mt-2 w-50 rounded-pill" data-i18n="close_cam">Close Camera</button>
+        </div>
+        <div class="container mt-3">
+            
+            <section id="view-dashboard" class="hide animate__animated animate__fadeIn">
+                <h5 class="fw-bold mb-3">
+                    <i class="fas fa-chart-pie text-success me-2"></i>
+                    <span data-i18n="dashboard">Dashboard</span>
+                </h5>
+                
+                <div class="row g-2 mb-3">
+                    <div class="col-6">
+                        <div class="card-premium p-3 h-100 bg-success text-white">
+                            <small data-i18n="net_sale">Net Sales</small>
+                            <h3 class="fw-bold m-0 mt-1">৳ <span id="dash-sales">0</span></h3>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="card-premium p-3 h-100 bg-dark text-white">
+                            <small data-i18n="profit">Profit</small>
+                            <h3 class="fw-bold m-0 mt-1">৳ <span id="dash-profit">0</span></h3>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="card-premium p-3 h-100 border-start border-4 border-danger">
+                            <small class="text-muted" data-i18n="expense">Expense</small>
+                            <h4 class="fw-bold m-0 text-danger">৳ <span id="dash-exp">0</span></h4>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="card-premium p-3 h-100 border-start border-4 border-warning">
+                            <small class="text-muted" data-i18n="low_stock">Low Stock</small>
+                            <h4 class="fw-bold m-0 text-warning" id="dash-low">0</h4>
+                        </div>
+                    </div>
+                    
+                    <div class="col-12">
+                        <div class="card-premium p-3 bg-light border">
+                            <div class="d-flex justify-content-between">
+                                <div>
+                                    <small class="text-muted">Stock Cost Value</small>
+                                    <h5 class="fw-bold m-0">৳ <span id="dash-stock-cost">0</span></h5>
+                                </div>
+                                <div class="text-end">
+                                    <div>
+                                        <small class="text-muted">Expected Sale Value</small>
+                                        <h5 class="fw-bold text-primary m-0">৳ <span id="dash-stock-sell">0</span></h5>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="card-premium p-3 mb-3">
+                    <h6 class="fw-bold small text-muted mb-2" data-i18n="last_7">LAST 7 DAYS SALES</h6>
+                    <div style="height: 200px;">
+                        <canvas id="salesChart"></canvas>
+                    </div>
+                </div>
+            </section>
+            <section id="view-pos" class="hide animate__animated animate__fadeIn">
+                <div class="bg-white sticky-top pt-2 pb-2" style="top: 60px; z-index:900;">
+                    <div class="d-flex gap-2 mb-2">
+                        <div class="btn-group w-100 shadow-sm" role="group">
+                            <input type="radio" class="btn-check" name="priceMode" id="pm-retail" value="retail" checked onchange="renderPosProducts()">
+                            <label class="btn btn-sm btn-outline-success" for="pm-retail">Retail Price</label>
+                            
+                            <input type="radio" class="btn-check" name="priceMode" id="pm-whole" value="wholesale" onchange="renderPosProducts()">
+                            <label class="btn btn-sm btn-outline-primary" for="pm-whole">Wholesale</label>
+                        </div>
+                    </div>
+                    
+                    <div class="d-flex gap-2">
+                        <div class="input-group shadow-sm rounded-pill overflow-hidden flex-grow-1">
+                            <span class="input-group-text bg-white border-0"><i class="fas fa-search text-muted"></i></span>
+                            <input type="text" id="pos-search" class="form-control border-0" data-i18n="search_ph" placeholder="Search Item..." onkeyup="filterPosProducts()" autofocus>
+                        </div>
+                        <button class="btn btn-outline-danger shadow-sm rounded-circle" style="width: 40px; height: 40px;" onclick="nav('view-returns', this)" title="Return/Refund">
+                            <i class="fas fa-undo"></i>
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="row g-2 mt-2" id="pos-product-list"></div>
+                
+                <button onclick="openCartModal()" id="floating-cart-btn" class="btn btn-primary-custom shadow-lg position-fixed d-flex justify-content-between align-items-center hide" style="bottom: 80px; right: 20px; width: 60px; height: 60px; border-radius: 50%; z-index: 990;">
+                    <i class="fas fa-shopping-basket mx-auto fs-5"></i>
+                    <span id="cart-badge" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">0</span>
+                </button>
+            </section>
+
+            <section id="view-transfer" class="hide animate__animated animate__fadeIn">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="fw-bold m-0 text-primary"><i class="fas fa-truck-loading me-2"></i>Stock Transfer</h5>
+                    <button onclick="openTransferModal()" class="btn btn-sm btn-primary-custom">Send Stock</button>
+                </div>
+                
+                <ul class="nav nav-tabs mb-3" id="transferTabs">
+                    <li class="nav-item"><a class="nav-link active" data-bs-toggle="tab" href="#incoming">Incoming</a></li>
+                    <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#outgoing">Outgoing</a></li>
+                </ul>
+                
+                <div class="tab-content">
+                    <div class="tab-pane fade show active" id="incoming">
+                        <div class="card-premium p-2">
+                            <div class="table-responsive">
+                                <table class="table table-sm align-middle mb-0">
+                                    <thead class="bg-light"><tr><th>From</th><th>Item</th><th>Qty</th><th>Action</th></tr></thead>
+                                    <tbody id="incoming-list"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="tab-pane fade" id="outgoing">
+                        <div class="card-premium p-2">
+                            <div class="table-responsive">
+                                <table class="table table-sm align-middle mb-0">
+                                    <thead class="bg-light"><tr><th>To</th><th>Item</th><th>Qty</th><th>Status</th></tr></thead>
+                                    <tbody id="outgoing-list"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="view-returns" class="hide animate__animated animate__fadeIn">
+                <h5 class="fw-bold mb-3"><i class="fas fa-undo text-danger me-2"></i><span data-i18n="return_refund">Return & Refund</span></h5>
+                
+                <div class="input-group mb-3">
+                    <input type="text" id="return-inv-id" class="form-control" placeholder="Enter Invoice ID">
+                    <button class="btn btn-dark" onclick="searchInvoice()" data-i18n="search">Search</button>
+                </div>
+                
+                <div id="return-area" class="hide">
+                    <div class="card-premium p-3 mb-3">
+                        <div class="d-flex justify-content-between"><span class="fw-bold">Inv: <span id="ret-inv-no"></span></span><span class="text-muted" id="ret-date"></span></div>
+                        <hr class="my-2">
+                        <table class="table table-sm align-middle mb-0"><thead class="bg-light"><tr><th>Item</th><th>Price</th><th>Qty</th><th>Ret</th></tr></thead><tbody id="return-item-list"></tbody></table>
+                    </div>
+                    
+                    <div class="card-premium p-3">
+                        <div class="d-flex justify-content-between fw-bold mb-3"><span data-i18n="total_return">Return Value:</span><span class="text-danger">৳ <span id="return-total">0</span></span></div>
+                        <div class="d-grid gap-2">
+                            <button onclick="processReturn('refund')" class="btn btn-danger-custom" data-i18n="refund_cash">Refund Cash</button>
+                            <button onclick="processReturn('exchange')" class="btn btn-primary-custom" data-i18n="exchange">Exchange</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            <section id="view-inventory" class="hide">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="fw-bold m-0" data-i18n="inventory">Inventory</h5>
+                    <div>
+                        <button onclick="exportInventoryToExcel()" class="btn btn-sm btn-outline-success me-1">
+                            <i class="fas fa-file-excel"></i> Export
+                        </button>
+                        
+                        <button onclick="document.getElementById('inv-import-input').click()" class="btn btn-sm btn-outline-primary me-1">
+                            <i class="fas fa-file-upload"></i> Import
+                        </button>
+                        <input type="file" id="inv-import-input" class="hide" accept=".xlsx, .xls" onchange="importInventory(this)">
+                        
+                        <button onclick="openProductModal()" class="btn btn-sm btn-primary-custom" data-i18n="new_prod">+ New</button>
+                    </div>
+                </div>
+                
+                <input type="text" id="inv-search" class="form-control rounded-pill mb-3" data-i18n="search_ph" placeholder="Search..." onkeyup="renderInventory()">
+                
+                <div class="table-responsive bg-white rounded shadow-sm p-2">
+                    <table class="table table-sm table-hover align-middle mb-0" style="font-size: 12px;">
+                        <thead class="bg-light">
+                            <tr>
+                                <th>Img</th>
+                                <th data-i18n="th_prod">Product</th>
+                                <th>Buy</th>
+                                <th>Sell</th>
+                                <th>Whole.</th>
+                                <th>Stock</th>
+                                <th>Action</th> </tr>
+                        </thead>
+                        <tbody id="inventory-list"></tbody>
+                    </table>
+                    <div id="inv-pagination" class="text-center mt-2 small text-muted"></div>
+                </div>
+            </section>
+
+            <section id="view-crm" class="hide">
+                <div id="crm-list-view">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="fw-bold m-0" data-i18n="customers">Customers</h5>
+                        <button onclick="openCustomerModal()" class="btn btn-sm btn-primary-custom" data-i18n="add_cust">+ Add Customer</button>
+                    </div>
+                    <div class="card-premium p-2">
+                        <ul class="list-group list-group-flush" id="crm-list"></ul>
+                    </div>
+                </div>
+                
+                <div id="crm-profile-view" class="hide animate__animated animate__fadeInRight">
+                    <button onclick="closeCustomerProfile()" class="btn btn-sm btn-outline-dark mb-3 rounded-pill px-3"><i class="fas fa-arrow-left me-2"></i>Back</button>
+                    
+                    <div class="card-premium p-3 mb-3 text-center border-top border-4 border-success">
+                        <h4 class="fw-bold m-0 mt-2" id="cp-name"></h4>
+                        <small class="text-muted"><i class="fas fa-phone-alt me-1"></i> <span id="cp-mobile"></span></small>
+                        <p class="small text-muted mb-0"><i class="fas fa-map-marker-alt me-1"></i> <span id="cp-addr"></span></p>
+                        
+                        <div class="row mt-3 g-2 text-center">
+                            <div class="col-4">
+                                <div class="p-2 bg-light rounded border">
+                                    <small class="d-block text-muted" style="font-size:10px;">TOTAL BUY</small>
+                                    <span class="fw-bold text-dark">৳ <span id="cp-total">0</span></span>
+                                </div>
+                            </div>
+                            <div class="col-4">
+                                <div class="p-2 bg-light rounded border">
+                                    <small class="d-block text-muted" style="font-size:10px;">PAID</small>
+                                    <span class="fw-bold text-success">৳ <span id="cp-paid">0</span></span>
+                                </div>
+                            </div>
+                            <div class="col-4">
+                                <div class="p-2 bg-light rounded border">
+                                    <small class="d-block text-muted" style="font-size:10px;">DUE</small>
+                                    <span class="fw-bold text-danger">৳ <span id="cp-due">0</span></span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <button onclick="openDueModal()" class="btn btn-sm btn-outline-danger w-100 mt-3 rounded-pill"><i class="fas fa-hand-holding-usd me-2"></i>Receive Due Payment</button>
+                    </div>
+                    
+                    <h6 class="fw-bold small text-muted mb-2 ps-1">LEDGER & HISTORY</h6>
+                    <div class="card-premium p-0 overflow-hidden">
+                        <div class="table-responsive">
+                            <table class="table table-sm table-hover align-middle mb-0" style="font-size:12px;">
+                                <thead class="bg-dark text-white"><tr><th>Date/Type</th><th>Detail</th><th class="text-end">Amt</th><th class="text-end">Balance</th></tr></thead>
+                                <tbody id="cp-history"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            <section id="view-expense" class="hide animate__animated animate__fadeIn">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="fw-bold m-0 text-danger"><i class="fas fa-wallet me-2"></i><span data-i18n="expenses">Expenses</span></h5>
+                    <button onclick="openExpenseModal()" class="btn btn-sm btn-danger-custom">+ Add Expense</button>
+                </div>
+                <div class="card-premium p-2">
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle mb-0">
+                            <thead class="bg-light"><tr><th>Date</th><th>Note</th><th class="text-end">Amount</th><th>#</th></tr></thead>
+                            <tbody id="expense-list"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <section id="view-admin" class="hide">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="fw-bold m-0" data-i18n="team_mgmt">Admin & Branch</h5>
+                    <div>
+                        <button onclick="openBranchModal()" class="btn btn-sm btn-dark me-1">+ Branch</button>
+                        <button onclick="openUserModal()" class="btn btn-sm btn-primary-custom" data-i18n="add_emp">+ Employee</button>
+                    </div>
+                </div>
+                
+                <h6 class="fw-bold small text-muted">BRANCHES</h6>
+                <div class="card-premium p-2 mb-3">
+                    <ul class="list-group list-group-flush" id="branch-list"></ul>
+                </div>
+                
+                <h6 class="fw-bold small text-muted">EMPLOYEES</h6>
+                <div class="card-premium p-2">
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle">
+                            <thead class="bg-light"><tr><th>Name</th><th>Role</th><th>Branch</th><th>User</th><th>#</th></tr></thead>
+                            <tbody id="user-list"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <section id="view-settings" class="hide">
+                 <div class="card-premium p-4">
+                    <h5 class="fw-bold mb-4" data-i18n="settings">Settings</h5>
+                    
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold" data-i18n="shop_name">Shop Name</label>
+                        <input type="text" id="set-name" class="form-control" readonly style="background-color: #e9ecef;">
+                        <small class="text-muted" style="font-size: 10px;">Managed by License</small>
+                    </div>
+                    <div class="mb-3"><label class="form-label small fw-bold" data-i18n="mobile">Mobile</label><input type="text" id="set-mobile" class="form-control"></div>
+                    <div class="mb-3"><label class="form-label small fw-bold" data-i18n="address">Address</label><textarea id="set-address" class="form-control"></textarea></div>
+                    <div class="mb-3"><label class="form-label small fw-bold" data-i18n="vat_percent">VAT (%)</label><input type="number" id="set-vat" class="form-control" placeholder="e.g. 5"></div>
+                    
+                    <button onclick="saveSettings()" class="btn btn-primary-custom w-100 mb-3" data-i18n="save">Save Changes</button>
+                    
+                    <hr>
+                    <h6 class="fw-bold mb-3 text-primary"><i class="fas fa-database me-2"></i>Data & Excel</h6>
+                    
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <button onclick="exportAllToExcel()" class="btn btn-success w-100"><i class="fas fa-file-excel me-1"></i> Full Backup (.xlsx)</button>
+                        </div>
+                        <div class="col-6">
+                            <button onclick="document.getElementById('excel-import-input').click()" class="btn btn-outline-success w-100"><i class="fas fa-file-upload me-1"></i> Import (.xlsx)</button>
+                            <input type="file" id="excel-import-input" class="hide" accept=".xlsx, .xls" onchange="importFromExcel(this)">
+                        </div>
+                    </div>
+
+                    <button onclick="downloadJsonBackup()" class="btn btn-dark w-100 mb-2"><i class="fas fa-download me-2"></i>JSON Backup (System)</button>
+                    
+                    <hr>
+                    <div class="text-center">
+                         <p id="license-status-text" class="small text-muted mb-1 fw-bold">License: Active</p>
+                         <button onclick="resetLicense()" class="btn btn-sm btn-outline-danger" style="font-size: 10px;">Deactivate/Reset License</button>
+                    </div>
+                 </div>
+            </section>
+
+        </div>
+        
+        <nav class="bottom-nav">
+            <div class="nav-item" id="nav-dash" onclick="nav('view-dashboard', this)"><i class="fas fa-home"></i><span data-i18n="home">Home</span></div>
+            <div class="nav-item" id="nav-pos" onclick="nav('view-pos', this)"><i class="fas fa-cash-register"></i><span data-i18n="pos">POS</span></div>
+            <div class="nav-item" id="nav-transfer" onclick="nav('view-transfer', this)"><i class="fas fa-exchange-alt"></i><span>Trns</span></div>
+            <div class="nav-item" id="nav-inv" onclick="nav('view-inventory', this)"><i class="fas fa-boxes"></i><span data-i18n="stock">Stock</span></div>
+            <div class="nav-item" id="nav-crm" onclick="nav('view-crm', this)"><i class="fas fa-users"></i><span data-i18n="crm">CRM</span></div>
+            <div class="nav-item" id="nav-exp" onclick="nav('view-expense', this)"><i class="fas fa-wallet"></i><span data-i18n="exp_nav">Exp</span></div>
+            <div class="nav-item" id="nav-admin" onclick="nav('view-admin', this)"><i class="fas fa-user-shield"></i><span data-i18n="admin">Admin</span></div>
+            <div class="nav-item" id="nav-set" onclick="nav('view-settings', this)"><i class="fas fa-sliders-h"></i><span data-i18n="set_nav">Set</span></div>
+        </nav>
+    </div> 
+    <div class="modal fade" id="transferModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header"><h5 class="modal-title">Send Stock</h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body">
+                    <label class="small text-muted">Select Product</label>
+                    <select id="tr-product" class="form-select mb-2" onchange="updateTransferMax(this)"></select>
+                    <small class="text-danger d-block mb-2">Available: <span id="tr-avail">0</span></small>
+                    
+                    <label class="small text-muted">Destination Branch</label>
+                    <select id="tr-dest" class="form-select mb-2"></select>
+                    
+                    <label class="small text-muted">Quantity</label>
+                    <input type="number" id="tr-qty" class="form-control mb-3" placeholder="Qty">
+                    
+                    <button onclick="sendStock()" class="btn btn-primary-custom w-100">Send Now</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="branchModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header"><h5 class="modal-title">Add Branch</h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body">
+                    <input type="text" id="br-name" class="form-control mb-2" placeholder="Branch Name">
+                    <input type="text" id="br-loc" class="form-control mb-3" placeholder="Location">
+                    <button onclick="saveBranch()" class="btn btn-primary-custom w-100">Create Branch</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="modal fade" id="userModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header"><h5 class="modal-title" data-i18n="emp_det">Employee Details</h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body">
+                    <input type="hidden" id="u-id">
+                    <input type="text" id="u-name" class="form-control mb-2" placeholder="Full Name">
+                    <select id="u-role" class="form-select mb-2">
+                        <option value="Manager">Manager</option>
+                        <option value="Supervisor">Supervisor</option>
+                        <option value="Sales">Sales Rep</option>
+                        <option value="CEO">CEO</option>
+                    </select>
+                    <label class="small text-muted">Assign Branch</label>
+                    <select id="u-branch" class="form-select mb-2"></select>
+                    <input type="text" id="u-user" class="form-control mb-2" placeholder="Username">
+                    <input type="text" id="u-pass" class="form-control mb-3" placeholder="Password">
+                    <button onclick="saveUser()" class="btn btn-primary-custom w-100" data-i18n="save">Save Employee</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="productModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header"><h5 class="modal-title" data-i18n="prod_det">Product Details</h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body">
+                    <input type="hidden" id="p-id">
+                    
+                    <div class="mb-2 text-center">
+                        <img id="p-img-preview" src="" class="product-thumb" style="width:80px; height:80px; display:none; margin:0 auto 5px;">
+                        <input type="file" id="p-image" class="form-control form-control-sm" accept="image/*" onchange="previewImage(this)">
+                        <small class="text-muted" style="font-size:10px;">Images are automatically compressed</small>
+                    </div>
+                    
+                    <div class="input-group mb-2">
+                        <input type="text" id="p-barcode" class="form-control" placeholder="Barcode">
+                        <button class="btn btn-dark" onclick="generateBarcode()">Gen</button>
+                    </div>
+                    <div id="barcode-area-modal" class="text-center mb-2"></div>
+                    
+                    <input type="text" id="p-name" class="form-control mb-2" placeholder="Product Name">
+                    
+                    <div class="row g-2 mb-2">
+                        <div class="col-6"><input type="text" id="p-cat" class="form-control" placeholder="Category"></div>
+                        <div class="col-6"><select id="p-unit" class="form-select"><option value="Pcs">Pcs</option><option value="Kg">Kg</option><option value="Ltr">Ltr</option><option value="Box">Box</option></select></div>
+                    </div>
+                    
+                    <div class="row g-2 mb-2">
+                        <div class="col-4"><label class="small fw-bold">Buy Price</label><input type="number" id="p-buy" class="form-control" placeholder="0"></div>
+                        <div class="col-4"><label class="small fw-bold text-success">Retail</label><input type="number" id="p-sell" class="form-control" placeholder="0"></div>
+                        <div class="col-4"><label class="small fw-bold text-primary">Wholesale</label><input type="number" id="p-whole" class="form-control" placeholder="0"></div>
+                    </div>
+                    
+                    <div class="row g-2 mb-2">
+                        <div class="col-4"><input type="number" id="p-stock" class="form-control" placeholder="Stock"></div>
+                        <div class="col-4"><input type="number" id="p-alert" class="form-control" placeholder="Alert Qty"></div>
+                        <div class="col-4"><input type="text" id="p-loc" class="form-control" placeholder="Loc"></div>
+                    </div>
+                    
+                    <input type="text" id="p-supplier" class="form-control mb-2" placeholder="Supplier">
+                    <button onclick="saveProduct()" class="btn btn-success w-100" data-i18n="save">Save Product</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="cartModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-bottom modal-dialog-scrollable">
+            <div class="modal-content rounded-top-4">
+                <div class="modal-header border-0 pb-0"><h5 class="modal-title fw-bold" data-i18n="bill">Current Bill</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body">
+                    <div class="input-group input-group-sm mb-3">
+                        <span class="input-group-text bg-light"><i class="fas fa-user"></i></span>
+                        <select id="cart-customer" class="form-select border-start-0"></select>
+                    </div>
+                    
+                    <ul class="list-group list-group-flush mb-3" id="cart-items-wrapper"></ul>
+                    
+                    <div class="bg-light p-3 rounded mb-3">
+                        <div class="d-flex justify-content-between small"><span data-i18n="subtotal">Subtotal:</span><span id="cart-sub">0</span></div>
+                        <div class="d-flex justify-content-between small"><span id="cart-vat-label">VAT:</span><span id="cart-vat">0</span></div>
+                        <div class="d-flex justify-content-between small text-danger align-items-center">
+                            <span data-i18n="discount">Discount:</span>
+                            <input type="number" id="cart-disc" class="form-control form-control-sm w-25 text-end p-0 border-0 bg-transparent text-danger" value="0" oninput="updateCartTotals()">
+                        </div>
+                        <div class="d-flex justify-content-between fw-bold fs-5 mt-2 border-top pt-2"><span data-i18n="total">Total:</span><span class="text-success">৳ <span id="cart-total">0</span></span></div>
+                    </div>
+                    
+                    <div class="d-flex gap-2 mb-2">
+                        <input type="radio" class="btn-check" name="payType" id="p-cash" value="Cash" checked onchange="toggleDueInput()"><label class="btn btn-outline-success w-50" for="p-cash" data-i18n="cash">Cash</label>
+                        <input type="radio" class="btn-check" name="payType" id="p-card" value="Card" onchange="toggleDueInput()"><label class="btn btn-outline-primary w-50" for="p-card" data-i18n="card">Card</label>
+                        <input type="radio" class="btn-check" name="payType" id="p-due" value="Due" onchange="toggleDueInput()"><label class="btn btn-outline-danger w-50" for="p-due" data-i18n="due">Due</label>
+                    </div>
+                    
+                    <div id="payment-input-area" class="input-group mb-2"><span class="input-group-text" data-i18n="paid">Paid</span><input type="number" id="cart-paid" class="form-control" oninput="calcChange()"></div>
+                    <div class="text-end small text-muted mb-3"><span id="cart-change" class="fw-bold">0</span></div>
+                    
+                    <button onclick="processSale()" class="btn btn-primary-custom w-100 py-3 fw-bold shadow" data-i18n="confirm">CONFIRM SALE</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="expenseModal" tabindex="-1"><div class="modal-dialog"><div class="modal-content"><div class="modal-header"><h5 class="modal-title">Add Expense</h5><button class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><select id="ex-cat" class="form-select mb-2"><option value="Rent">Shop Rent</option><option value="Electricity">Electricity Bill</option><option value="Internet">Internet/Wifi</option><option value="Salary">Staff Salary</option><option value="Snacks">Snacks/Tea</option><option value="Other">Other</option></select><input type="number" id="ex-amount" class="form-control mb-2" placeholder="Amount"><input type="text" id="ex-note" class="form-control mb-3" placeholder="Note (Optional)"><button onclick="saveExpense()" class="btn btn-danger-custom w-100">Save Expense</button></div></div></div></div>
+    
+    <div class="modal fade" id="duePayModal" tabindex="-1"><div class="modal-dialog"><div class="modal-content"><div class="modal-header"><h5 class="modal-title">Receive Due Payment</h5><button class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><p class="text-muted small">Customer: <span id="dp-name" class="fw-bold"></span></p><input type="number" id="dp-amount" class="form-control mb-2" placeholder="Enter Amount"><input type="text" id="dp-note" class="form-control mb-3" placeholder="Note (e.g. Bkash)"><button onclick="saveDuePayment()" class="btn btn-success w-100">Confirm Receive</button></div></div></div></div>
+    
+    <div class="modal fade" id="passwordModal" tabindex="-1"><div class="modal-dialog"><div class="modal-content"><div class="modal-header"><h5 class="modal-title" data-i18n="change_pass">Change Password</h5><button class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><input type="password" id="cp-old" class="form-control mb-2" data-i18n="old_pass_ph" placeholder="Old Password"><input type="password" id="cp-new" class="form-control mb-3" data-i18n="new_pass_ph" placeholder="New Password"><button onclick="updatePassword()" class="btn btn-primary-custom w-100" data-i18n="update">Update</button></div></div></div></div>
+    
+    <div class="modal fade" id="customerModal" tabindex="-1"><div class="modal-dialog"><div class="modal-content"><div class="modal-header"><h5 class="modal-title" data-i18n="add_cust">Add Customer</h5><button class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><input type="text" id="c-name" class="form-control mb-2" placeholder="Name"><input type="text" id="c-mobile" class="form-control mb-2" placeholder="Mobile"><input type="text" id="c-address" class="form-control mb-3" placeholder="Address"><button onclick="saveCustomer()" class="btn btn-primary-custom w-100" data-i18n="save">Save</button></div></div></div></div>
+    
+    <div id="print-area">
+        <div class="printer-wrapper">
+            <div id="print-invoice-content">
+                <div style="text-align: center;">
+                    <h2 class="fw-bold" style="margin:0; text-transform:uppercase;" id="pr-shop"></h2>
+                    <p style="margin:2px 0; font-size:11px;" id="pr-addr"></p>
+                    <p style="margin:0; font-size:11px;"><span id="l-ph">Tel</span>: <span id="pr-mobile"></span></p>
+                </div>
+                <div class="print-divider"></div>
+                <div style="font-size:11px;">
+                    <p style="margin:2px 0;"><strong>Bill To:</strong> <span id="pr-cust"></span></p>
+                    <div style="display:flex; justify-content:space-between;">
+                        <span>Inv: <span id="pr-inv"></span></span>
+                        <span><span id="pr-date"></span></span>
+                    </div>
+                </div>
+                <div class="print-divider"></div>
+                <table class="print-table">
+                    <thead><tr><th id="l-item">Item</th><th class="text-right" id="l-qty">Qty</th><th class="text-right" id="l-tot">Total</th></tr></thead>
+                    <tbody id="pr-body"></tbody>
+                </table>
+                <div class="print-divider"></div>
+                <div class="text-right" style="font-size:11px;">
+                    <p style="margin:1px 0;">Subtotal: <span id="pr-sub"></span></p>
+                    <p style="margin:1px 0;">VAT (<span id="pr-vat-rate"></span>%): <span id="pr-vat"></span></p>
+                    <p style="margin:1px 0;">Discount: -<span id="pr-disc"></span></p>
+                    <div class="print-divider" style="margin: 2px 0;"></div>
+                    <p style="margin:2px 0; font-weight:bold; font-size:13px;">Total: <span id="pr-total"></span></p>
+                    <p style="margin:2px 0;">Paid: <span id="pr-paid"></span></p>
+                    <p style="margin:2px 0;">Change: <span id="pr-change"></span></p>
+                    <p style="margin:2px 0; font-weight:bold; display:none;" id="pr-due-row">Due: <span id="pr-due"></span></p>
+                </div>
+                <div style="text-align:center; margin-top:10px; font-size:10px;">
+                    <p id="l-thx">Thank you!</p>
+                    <svg id="pr-barcode"></svg>
+                </div>
+            </div>
+            <div id="print-sticker-content" class="hide" style="text-align: center;">
+                <div style="border: 2px solid #000; padding: 5px; border-radius: 5px; display: inline-block;">
+                    <h5 style="margin:0; font-size: 14px; font-weight: bold;" id="st-name"></h5>
+                    <svg id="st-barcode"></svg>
+                    <h3 style="margin:0; font-weight: 800;">৳ <span id="st-price"></span></h3>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script>
+        // --- 1. TRANSLATIONS ---
+        const translations = {
+            en: {
+                branch: "Branch", logout: "Logout", close_cam: "Close Camera",
+                dashboard: "Dashboard", net_sale: "Net Sales", profit: "Net Profit", returns: "Returns", low_stock: "Low Stock", expense: "Expense", last_7: "LAST 7 DAYS",
+                search_ph: "Search Item...", inventory: "Inventory", new_prod: "+ New Product", th_prod: "Product", th_price: "Price", th_stock: "Stock",
+                customers: "Customers", add_cust: "+ Add Customer", settings: "Settings", shop_name: "Shop Name", mobile: "Mobile", address: "Address", vat_percent: "VAT (%)", save: "Save Changes",
+                home: "Home", pos: "POS", stock: "Stock", crm: "CRM", set_nav: "Set", admin: "Admin", exp_nav: "Exp", team_mgmt: "Team Management", add_emp: "+ Add Employee", emp_det: "Employee Details", expenses: "Expenses",
+                bill: "Current Bill", subtotal: "Subtotal", vat: "VAT", discount: "Discount", total: "Total", cash: "Cash", card: "Card", due: "Due", paid: "Paid Amt", change: "Change", confirm: "CONFIRM SALE",
+                prod_det: "Product Details", inv_ph: "Inv", date_ph: "Date", cust_ph: "Cust", item_ph: "Item", qty_ph: "Qty", tot_ph: "Total", thx: "Thank you for shopping!",
+                change_pass: "Change Password", update: "Update", old_pass_ph: "Current Password", new_pass_ph: "New Password",
+                return_refund: "Return & Refund", search: "Search", total_return: "Return Value", refund_cash: "Refund Cash", exchange: "Exchange"
+            },
+            bn: {
+                branch: "শাখা", logout: "লগআউট", close_cam: "ক্যামেরা বন্ধ",
+                dashboard: "ড্যাশবোর্ড", net_sale: "নিট বিক্রি", profit: "নিট লাভ", returns: "ফেরত", low_stock: "স্টক কম", expense: "খরচ", last_7: "গত ৭ দিনের",
+                search_ph: "পণ্য খুঁজুন...", inventory: "ইনভেন্টরি", new_prod: "+ নতুন পণ্য", th_prod: "পণ্য", th_price: "দাম", th_stock: "মজুদ",
+                customers: "কাস্টমার", add_cust: "+ কাস্টমার যোগ", settings: "সেটিংস", shop_name: "দোকানের নাম", mobile: "মোবাইল", address: "ঠিকানা", vat_percent: "ভ্যাট (%)", save: "সংরক্ষণ করুন",
+                home: "হোম", pos: "বিক্রয়", stock: "মজুদ", crm: "গ্রাহক", set_nav: "সেটিংস", admin: "অ্যাডমিন", exp_nav: "খরচ", team_mgmt: "টিম ম্যানেজমেন্ট", add_emp: "+ কর্মী যোগ", emp_det: "কর্মীর বিবরণ", expenses: "খরচ",
+                bill: "বর্তমান বিল", subtotal: "মোট", vat: "ভ্যাট", discount: "ছাড়", total: "সর্বমোট", cash: "নগদ", card: "কার্ড", due: "বাকি", paid: "জমা", change: "ফেরত", confirm: "বিক্রি নিশ্চিত করুন",
+                prod_det: "পণ্যের বিবরণ", inv_ph: "রশিদ", date_ph: "তারিখ", cust_ph: "গ্রাহক", item_ph: "পণ্য", qty_ph: "পরিমাণ", tot_ph: "মোট", thx: "কেনাকাটার জন্য ধন্যবাদ!",
+                change_pass: "পাসওয়ার্ড পরিবর্তন", update: "আপডেট", old_pass_ph: "বর্তমান পাসওয়ার্ড", new_pass_ph: "নতুন পাসওয়ার্ড",
+                return_refund: "পণ্য ফেরত", search: "খুঁজুন", total_return: "ফেরত মূল্য", refund_cash: "টাকা ফেরত দিন", exchange: "বদল (নতুন কিনুন)"
+            },
+            ar: {
+                branch: "فرع", logout: "تسجيل خروج", close_cam: "إغلاق الكاميرا",
+                dashboard: "لوحة القيادة", net_sale: "صافي المبيعات", profit: "صافي الربح", returns: "مرتجعات", low_stock: "مخزون منخفض", expense: "مصاريف", last_7: "مبيعات آخر 7 أيام",
+                search_ph: "بحث عن صنف...", inventory: "المخزون", new_prod: "+ منتج جديد", th_prod: "منتج", th_price: "السعر", th_stock: "المخزون",
+                customers: "العملاء", add_cust: "+ إضافة عميل", settings: "الإعدادات", shop_name: "اسم المحل", mobile: "الجوال", address: "العنوان", vat_percent: "الضريبة (%)", save: "حفظ التغييرات",
+                home: "الرئيسية", pos: "نقطة بيع", stock: "المخزون", crm: "العملاء", set_nav: "الإعدادات", admin: "إدارة", exp_nav: "مصروف", team_mgmt: "إدارة الفريق", add_emp: "+ إضافة موظف", emp_det: "تفاصيل الموظف", expenses: "المصاريف",
+                bill: "الفاتورة الحالية", subtotal: "المجموع الفرعي", vat: "ضريبة", discount: "خصم", total: "الإجمالي", cash: "نقد", card: "بطاقة", due: "آجل", paid: "المدفوع", change: "الباقي", confirm: "تأكيد البيع",
+                prod_det: "تفاصيل المنتج", inv_ph: "فاتورة", date_ph: "تاريخ", cust_ph: "عميل", item_ph: "صنف", qty_ph: "كمية", tot_ph: "مجموع", thx: "شكرا للتسوق!",
+                change_pass: "تغيير كلمة المرور", update: "تحديث", old_pass_ph: "كلمة المرور الحالية", new_pass_ph: "كلمة المرور الجديدة",
+                return_refund: "إرجاع واسترداد", search: "بحث", total_return: "قيمة الارجاع", refund_cash: "استرداد نقدي", exchange: "استبدال"
+            }
+        };
+
+        // --- 2. DEXIE DATABASE SETUP ---
+        const db = new Dexie('ZentovaProDB');
+        db.version(1).stores({
+            config: 'key',
+            products: '++id, branchId, name, barcode, category',
+            sales: '++id, branchId, date, customer',
+            customers: '++id, name, mobile',
+            users: '++id, user',
+            branches: '++id',
+            transfers: '++id, fromBranch, toBranch',
+            expenses: '++id, branchId, date',
+            returns: '++id, originalInv',
+            payments: '++id, customer'
+        });
+
+        // --- 3. STATE VARIABLES ---
+        let appData = {
+            license: { active: false, key: "", shopName: "", expireTime: 0, reqCode: null },
+            settings: { name: 'ZENTOVA', mobile: '01912345678', address: 'Dhaka', lang: 'en', vatRate: 5 },
+            products: [], customers: [], sales: [], users: [], returns: [], expenses: [], payments: [], branches: [], transfers: []
+        };
+
+        let cart = [];
+        let scanner = null;
+        let chartInstance = null;
+        let currentUser = null;
+        let currentBranch = 1;
+        let tempImgData = null;
+        let licenseTimerInterval = null;
+        let barcodeBuffer = ""; 
+        let barcodeTimer = null;
+        const secretSalt = "ZEN-PRO-2025-SECURE"; 
+
+        // --- 4. INIT & SCANNERS ---
+        window.onload = async () => {
+            const loader = document.getElementById('loading-overlay');
+            if(loader) loader.classList.remove('hide');
+
+            try {
+                // Initialize Database & Data
+                await initApp();
+                
+                // USB Scanner Listener
+                document.addEventListener('keydown', (e) => {
+                    if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+                    if (e.key === 'Enter') {
+                        if (barcodeBuffer.length > 3) {
+                            handleGlobalScan(barcodeBuffer);
+                        }
+                        barcodeBuffer = "";
+                    } else {
+                        if (e.key.length === 1) barcodeBuffer += e.key;
+                        clearTimeout(barcodeTimer);
+                        barcodeTimer = setTimeout(() => { barcodeBuffer = ""; }, 100);
+                    }
+                });
+            } catch (error) {
+                console.error("Init Error:", error);
+                alert("Error loading data. Please refresh.");
+            } finally {
+                if(loader) loader.classList.add('hide');
+            }
+        };
+
+        function handleGlobalScan(code) {
+            if (!document.getElementById('view-pos').classList.contains('hide')) {
+                const prod = appData.products.find(p => p.barcode === code && p.branchId == currentBranch);
+                if (prod) {
+                    addToCart(prod.id);
+                    const searchBox = document.getElementById('pos-search');
+                    if(searchBox) {
+                        searchBox.value = code;
+                        setTimeout(() => { searchBox.value = ''; }, 500);
+                    }
+                } else {
+                    alert('Product not found in this branch!');
+                }
+            }
+        }
+
+        async function initApp() {
+            const savedConfig = await db.config.toArray();
+            if(savedConfig.length > 0) {
+                const lic = savedConfig.find(x => x.key === 'license');
+                const set = savedConfig.find(x => x.key === 'settings');
+                if(lic) appData.license = lic.val;
+                if(set) appData.settings = set.val;
+            } else {
+                appData.license.reqCode = Math.floor(10000 + Math.random() * 90000);
+                await db.config.put({ key: 'license', val: appData.license });
+                await db.config.put({ key: 'settings', val: appData.settings });
+            }
+
+            // Load Data
+            appData.products = await db.products.toArray();
+            appData.sales = await db.sales.toArray();
+            appData.customers = await db.customers.toArray();
+            appData.users = await db.users.toArray();
+            appData.branches = await db.branches.toArray();
+            appData.transfers = await db.transfers.toArray();
+            appData.expenses = await db.expenses.toArray();
+            appData.returns = await db.returns.toArray();
+            appData.payments = await db.payments.toArray();
+
+            // Default Data (First Run)
+            if(appData.branches.length === 0) {
+                const b = { name: 'Main Branch', loc: 'Dhaka' };
+                const id = await db.branches.add(b);
+                b.id = id; appData.branches.push(b);
+            }
+            if(appData.users.length === 0) {
+                const u = { name: 'Admin', user: 'admin', pass: '1234', role: 'CEO', branchId: appData.branches[0].id };
+                const id = await db.users.add(u);
+                u.id = id; appData.users.push(u);
+            }
+
+            checkLicenseAndLogin();
+        }
+        // --- 5. LICENSE & AUTH ---
+        function checkLicenseAndLogin() {
+            const now = Date.now();
+            if (appData.license.active && appData.license.expireTime > now) {
+                applyLanguage();
+                document.getElementById('activation-overlay').classList.add('hide');
+                document.getElementById('login-overlay').classList.remove('hide');
+                document.getElementById('login-shop-title').innerText = appData.license.shopName;
+                startLicenseTimer();
+            } else {
+                if(appData.license.active) {
+                    appData.license.active = false;
+                    appData.license.reqCode = Math.floor(10000 + Math.random() * 90000);
+                    db.config.put({ key: 'license', val: appData.license });
+                    document.getElementById('act-subtext').innerText = "License Expired! Renewal Required.";
+                    document.getElementById('act-box-content').classList.add('expired-bg');
+                }
+                document.getElementById('activation-overlay').classList.remove('hide');
+                document.getElementById('display-req-code').innerText = appData.license.reqCode;
+                document.getElementById('login-overlay').classList.add('hide');
+                document.getElementById('main-app').classList.add('hide');
+            }
+        }
+
+        function startLicenseTimer() {
+            if(licenseTimerInterval) clearInterval(licenseTimerInterval);
+            licenseTimerInterval = setInterval(() => {
+                const now = Date.now();
+                const timeLeft = appData.license.expireTime - now;
+                if (timeLeft <= 0) { location.reload(); } 
+                else {
+                    const days = Math.floor(timeLeft / (1000 * 60 * 60 * 24));
+                    const hours = Math.floor((timeLeft % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+                    const minutes = Math.floor((timeLeft % (1000 * 60 * 60)) / (1000 * 60));
+                    
+                    const loginTimer = document.getElementById('license-timer');
+                    if(loginTimer) loginTimer.innerHTML = `<i class="fas fa-clock me-1"></i> Expires in: <span class="text-success fw-bold">${days}d ${hours}h ${minutes}m</span>`;
+                    
+                    const setTimer = document.getElementById('license-status-text');
+                    if(setTimer && !document.getElementById('view-settings').classList.contains('hide')) {
+                        setTimer.innerHTML = `License Active: <span class="text-primary fw-bold">${days}d ${hours}h ${minutes}m</span> remaining`;
+                    }
+                }
+            }, 1000); 
+        }
+
+        async function activateSoftware() {
+            const name = document.getElementById('act-name').value.trim();
+            const inputKey = document.getElementById('act-key').value.trim();
+            const currentReqCode = appData.license.reqCode;
+            
+            if(!name || !inputKey) return alert("Fill all fields");
+            
+            const parts = inputKey.split('-');
+            if(parts.length !== 2) { document.getElementById('act-error').classList.remove('hide'); return; }
+            
+            const hashPart = parts[0];
+            const durationCode = parts[1];
+            const expectedRaw = name + currentReqCode + durationCode + secretSalt;
+            const expectedHash = CryptoJS.MD5(expectedRaw).toString();
+            
+            if (hashPart === expectedHash) {
+                let addTime = 0;
+                if(durationCode === '1M') addTime = 30 * 24 * 3600 * 1000;
+                else if(durationCode === '365D') addTime = 365 * 24 * 3600 * 1000;
+                else if(durationCode === 'LIFETIME') addTime = 36500 * 24 * 3600 * 1000;
+                
+                appData.license.active = true;
+                appData.license.key = inputKey;
+                appData.license.shopName = name;
+                appData.license.expireTime = Date.now() + addTime;
+                appData.settings.name = name;
+                
+                await db.config.put({ key: 'license', val: appData.license });
+                await db.config.put({ key: 'settings', val: appData.settings });
+                
+                alert("Activated Successfully!");
+                location.reload();
+            } else {
+                document.getElementById('act-error').classList.remove('hide');
+            }
+        }
+
+        function resetLicense() {
+            if(confirm("Deactivate License?")) {
+                appData.license.active = false;
+                appData.license.expireTime = 0;
+                appData.license.reqCode = Math.floor(10000 + Math.random() * 90000);
+                db.config.put({ key: 'license', val: appData.license });
+                location.reload();
+            }
+        }
+
+        function login() {
+            const u = document.getElementById('login-user').value;
+            const p = document.getElementById('login-pass').value;
+            const user = appData.users.find(x => x.user === u && x.pass === p);
+            if (user) {
+                currentUser = user;
+                currentBranch = user.branchId;
+                document.getElementById('login-overlay').style.display = 'none';
+                document.getElementById('main-app').classList.remove('hide');
+                setupHeaderBranch();
+                setupNavigation();
+                if(user.role === 'Sales') nav('view-pos', document.getElementById('nav-pos'));
+                else nav('view-dashboard', document.getElementById('nav-dash'));
+            } else { document.getElementById('login-error').classList.remove('hide'); }
+        }
+
+        function logout() { location.reload(); }
+
+        function openChangePasswordModal() {
+             document.getElementById('cp-old').value = '';
+             document.getElementById('cp-new').value = '';
+             new bootstrap.Modal(document.getElementById('passwordModal')).show();
+        }
+
+        async function updatePassword() {
+            const oldP = document.getElementById('cp-old').value;
+            const newP = document.getElementById('cp-new').value;
+            if(currentUser.pass !== oldP) { alert("Incorrect current password!"); return; }
+            if(!newP) { alert("Enter a new password!"); return; }
+            
+            currentUser.pass = newP;
+            await db.users.update(currentUser.id, {pass: newP});
+            const idx = appData.users.findIndex(u => u.id === currentUser.id);
+            if(idx !== -1) appData.users[idx].pass = newP;
+            alert("Password updated successfully!");
+            bootstrap.Modal.getInstance(document.getElementById('passwordModal')).hide();
+        }
+
+        // --- NAVIGATION ---
+        function setupHeaderBranch() {
+            const branchName = appData.branches.find(b => b.id == currentBranch)?.name || 'Unknown';
+            document.getElementById('header-branch-name').innerText = branchName;
+            document.getElementById('header-shop-name').innerText = appData.license.shopName;
+            if(currentUser.role === 'CEO') {
+                const sel = document.getElementById('ceo-branch-select');
+                sel.classList.remove('hide'); sel.innerHTML = '';
+                appData.branches.forEach(b => {
+                    const opt = document.createElement('option');
+                    opt.value = b.id; opt.innerText = b.name;
+                    if(b.id == currentBranch) opt.selected = true;
+                    sel.appendChild(opt);
+                });
+            }
+        }
+        function switchBranch(id) { currentBranch = parseInt(id); setupHeaderBranch(); nav('view-dashboard', document.getElementById('nav-dash')); }
+
+        function setupNavigation() {
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('show-nav'));
+            if(currentUser.role === 'CEO') ['nav-dash', 'nav-pos', 'nav-inv', 'nav-crm', 'nav-exp', 'nav-transfer', 'nav-admin', 'nav-set'].forEach(id => document.getElementById(id).classList.add('show-nav'));
+            else if(currentUser.role === 'Manager') ['nav-dash', 'nav-pos', 'nav-inv', 'nav-crm', 'nav-exp', 'nav-transfer'].forEach(id => document.getElementById(id).classList.add('show-nav'));
+            else if(currentUser.role === 'Supervisor') ['nav-dash', 'nav-pos', 'nav-inv', 'nav-transfer'].forEach(id => document.getElementById(id).classList.add('show-nav'));
+            else if(currentUser.role === 'Sales') ['nav-pos'].forEach(id => document.getElementById(id).classList.add('show-nav'));
+        }
+
+        function nav(viewId, el) {
+            document.querySelectorAll('section').forEach(s => s.classList.add('hide'));
+            document.getElementById(viewId).classList.remove('hide');
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            if(el && el.classList.contains('nav-item')) el.classList.add('active');
+            
+            if(viewId === 'view-pos') renderPosProducts();
+            if(viewId === 'view-inventory') renderInventory();
+            if(viewId === 'view-crm') renderCustomers();
+            if(viewId === 'view-admin') renderUsers();
+            if(viewId === 'view-expense') renderExpenses();
+            if(viewId === 'view-dashboard') renderDashboard();
+            if(viewId === 'view-transfer') renderTransfers();
+            if(viewId === 'view-settings') loadSettings();
+        }
+
+        // --- PRODUCT FUNCTIONS (CRUD + IMPORT/EXPORT) ---
+        function previewImage(input) {
+            if (input.files && input.files[0]) {
+                const file = input.files[0];
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const img = new Image();
+                    img.src = e.target.result;
+                    img.onload = function() {
+                        const canvas = document.createElement('canvas');
+                        const ctx = canvas.getContext('2d');
+                        const maxWidth = 300; 
+                        const scaleSize = maxWidth / img.width;
+                        canvas.width = maxWidth;
+                        canvas.height = img.height * scaleSize;
+                        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                        tempImgData = canvas.toDataURL('image/jpeg', 0.7); 
+                        const preview = document.getElementById('p-img-preview');
+                        if(preview) { preview.src = tempImgData; preview.style.display = 'block'; }
+                    }
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function openProductModal() { 
+            document.getElementById('p-id').value = ''; document.getElementById('p-name').value = ''; document.getElementById('p-barcode').value = ''; 
+            document.getElementById('p-cat').value = ''; document.getElementById('p-unit').value = 'Pcs'; 
+            document.getElementById('p-buy').value = ''; document.getElementById('p-sell').value = ''; document.getElementById('p-whole').value = '';
+            document.getElementById('p-stock').value = ''; document.getElementById('p-alert').value = ''; document.getElementById('p-loc').value = ''; document.getElementById('p-supplier').value = ''; 
+            document.getElementById('p-img-preview').style.display='none'; document.getElementById('p-image').value=''; tempImgData = null;
+            document.getElementById('barcode-area-modal').innerHTML = ''; 
+            new bootstrap.Modal(document.getElementById('productModal')).show(); 
+        }
+
+        function editProduct(id) { 
+            const p = appData.products.find(x => x.id === id); 
+            document.getElementById('p-id').value = p.id; document.getElementById('p-name').value = p.name; document.getElementById('p-barcode').value = p.barcode; 
+            document.getElementById('p-cat').value = p.category || ''; document.getElementById('p-unit').value = p.unit || 'Pcs'; 
+            document.getElementById('p-buy').value = p.buy; document.getElementById('p-sell').value = p.sell; document.getElementById('p-whole').value = p.whole || p.sell;
+            document.getElementById('p-stock').value = p.stock; document.getElementById('p-alert').value = p.alert || ''; document.getElementById('p-loc').value = p.loc; document.getElementById('p-supplier').value = p.supplier || ''; 
+            if(p.image){ document.getElementById('p-img-preview').src = p.image; document.getElementById('p-img-preview').style.display = 'block'; tempImgData = p.image; } 
+            else { document.getElementById('p-img-preview').style.display = 'none'; tempImgData = null; }
+            
+            document.getElementById('barcode-area-modal').innerHTML = `<svg id="modal-barcode-svg"></svg><br><button onclick="printSticker(${p.id})" class="btn btn-sm btn-outline-dark mt-2">Print Sticker</button>`; 
+            JsBarcode("#modal-barcode-svg", p.barcode, { height: 40, width: 2 }); 
+            new bootstrap.Modal(document.getElementById('productModal')).show(); 
+        }
+
+        async function saveProduct() { 
+            const idVal = document.getElementById('p-id').value;
+            const name = document.getElementById('p-name').value;
+            const barcode = document.getElementById('p-barcode').value;
+            const buy = parseFloat(document.getElementById('p-buy').value);
+            const sell = parseFloat(document.getElementById('p-sell').value);
+            const whole = parseFloat(document.getElementById('p-whole').value);
+
+            if(!name || !buy || !sell) { alert("Please fill Name, Buy & Retail Price"); return; }
+
+            const data = { 
+                branchId: currentBranch, name: name, 
+                barcode: barcode || Math.floor(Math.random() * 900000) + 100000, 
+                category: document.getElementById('p-cat').value, unit: document.getElementById('p-unit').value, 
+                buy: buy, sell: sell, whole: whole || sell,
+                stock: parseInt(document.getElementById('p-stock').value) || 0, 
+                alert: parseInt(document.getElementById('p-alert').value) || 5, 
+                loc: document.getElementById('p-loc').value, supplier: document.getElementById('p-supplier').value, 
+                image: tempImgData 
+            }; 
+            
+            if(idVal) { 
+                const id = parseInt(idVal);
+                await db.products.update(id, data);
+                const idx = appData.products.findIndex(x => x.id == id);
+                if(idx !== -1) appData.products[idx] = { ...appData.products[idx], ...data };
+            } else { 
+                const id = await db.products.add(data);
+                data.id = id;
+                appData.products.push(data); 
+            } 
+            renderInventory(); 
+            bootstrap.Modal.getInstance(document.getElementById('productModal')).hide();
+        }
+
+        // NEW: DELETE FUNCTION
+        async function deleteProduct(id) {
+            if(confirm("Are you sure you want to delete this product?")) {
+                await db.products.delete(id);
+                appData.products = appData.products.filter(p => p.id !== id);
+                renderInventory();
+                // Check if deleting from POS view search results also needs update
+                if(!document.getElementById('view-pos').classList.contains('hide')) renderPosProducts();
+            }
+        }
+
+        function generateBarcode() { document.getElementById('p-barcode').value = Math.floor(Math.random() * 900000) + 100000; }
+        
+        // UPDATED: RENDER INVENTORY (With Delete Button)
+        function renderInventory() {
+            const list = document.getElementById('inventory-list'); 
+            if(!list) return;
+            list.innerHTML = '';
+            const termInput = document.getElementById('inv-search');
+            const term = termInput ? termInput.value.toLowerCase() : '';
+            const matches = appData.products.filter(p => p.branchId == currentBranch && (p.name.toLowerCase().includes(term) || p.barcode.includes(term))).slice(0, 50);
+            
+            matches.forEach(p => { 
+                let imgHtml = p.image ? `<img src="${p.image}" class="product-thumb">` : `<div class="product-thumb d-flex align-items-center justify-content-center"><i class="fas fa-box text-muted"></i></div>`;
+                // Added Delete Button next to Edit Button
+                list.innerHTML += `<tr>
+                    <td>${imgHtml}</td>
+                    <td>${p.name}<br><small class="text-muted">${p.barcode}</small></td>
+                    <td>${p.buy}</td>
+                    <td>${p.sell}</td>
+                    <td>${p.whole||'-'}</td>
+                    <td>${p.stock}</td>
+                    <td>
+                        <button onclick="editProduct(${p.id})" class="btn btn-sm btn-light text-primary me-1"><i class="fas fa-edit"></i></button>
+                        <button onclick="deleteProduct(${p.id})" class="btn btn-sm btn-light text-danger"><i class="fas fa-trash"></i></button>
+                    </td>
+                </tr>`; 
+            });
+            const pag = document.getElementById('inv-pagination');
+            if(pag) pag.innerText = `Showing ${matches.length} items`;
+        }
+
+        // FIXED: EXPORT FUNCTION (Using SheetJS)
+        function exportInventoryToExcel() {
+            const data = appData.products.filter(p => p.branchId == currentBranch).map(p => ({
+                Name: p.name,
+                Barcode: p.barcode,
+                Category: p.category,
+                Unit: p.unit,
+                BuyPrice: p.buy,
+                RetailPrice: p.sell,
+                WholesalePrice: p.whole,
+                Stock: p.stock,
+                AlertQty: p.alert,
+                Location: p.loc,
+                Supplier: p.supplier
+            }));
+            
+            if(data.length === 0) return alert("No products to export!");
+            
+            const ws = XLSX.utils.json_to_sheet(data);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "Inventory");
+            XLSX.writeFile(wb, "Inventory_" + appData.license.shopName + ".xlsx");
+        }
+
+        // NEW: IMPORT FUNCTION
+        async function importInventory(input) {
+            const file = input.files[0];
+            if(!file) return;
+            
+            const reader = new FileReader();
+            reader.onload = async (e) => {
+                const data = new Uint8Array(e.target.result);
+                const workbook = XLSX.read(data, {type: 'array'});
+                const firstSheetName = workbook.SheetNames[0];
+                const worksheet = workbook.Sheets[firstSheetName];
+                const jsonData = XLSX.utils.sheet_to_json(worksheet);
+                
+                if(jsonData.length === 0) return alert("Empty file!");
+                
+                let addedCount = 0;
+                for (const row of jsonData) {
+                    // Mapping standard fields, allowing case variations
+                    const name = row.Name || row.name || row['Product Name'];
+                    if(!name) continue;
+
+                    const newProd = {
+                        branchId: currentBranch,
+                        name: name,
+                        barcode: (row.Barcode || row.barcode || Math.floor(Math.random() * 900000) + 100000).toString(),
+                        category: row.Category || row.category || '',
+                        unit: row.Unit || row.unit || 'Pcs',
+                        buy: parseFloat(row.BuyPrice || row.buy || 0),
+                        sell: parseFloat(row.RetailPrice || row.sell || 0),
+                        whole: parseFloat(row.WholesalePrice || row.whole || 0),
+                        stock: parseInt(row.Stock || row.stock || 0),
+                        alert: parseInt(row.AlertQty || row.alert || 5),
+                        loc: row.Location || row.loc || '',
+                        supplier: row.Supplier || row.supplier || ''
+                    };
+                    
+                    const id = await db.products.add(newProd);
+                    newProd.id = id;
+                    appData.products.push(newProd);
+                    addedCount++;
+                }
+                
+                alert(`Successfully imported ${addedCount} products!`);
+                renderInventory();
+                input.value = ''; // Reset input
+            };
+            reader.readAsArrayBuffer(file);
+        }
+        // --- 6. POS & CART FUNCTIONS ---
+        function renderPosProducts() {
+            const list = document.getElementById('pos-product-list'); 
+            if(!list) return;
+            list.innerHTML = '';
+            const termInput = document.getElementById('pos-search');
+            const term = termInput ? termInput.value.toLowerCase() : '';
+            const pmEl = document.querySelector('input[name="priceMode"]:checked');
+            const priceMode = pmEl ? pmEl.value : 'retail';
+
+            const matches = appData.products.filter(p => p.branchId == currentBranch && (p.name.toLowerCase().includes(term) || p.barcode.includes(term))).slice(0, 20);
+
+            matches.forEach(p => { 
+                let imgHtml = p.image ? `<img src="${p.image}" class="pos-img">` : `<div class="pos-img d-flex align-items-center justify-content-center text-muted"><i class="fas fa-box fa-2x"></i></div>`;
+                let displayPrice = (priceMode === 'wholesale' && p.whole) ? p.whole : p.sell;
+                let priceLabel = (priceMode === 'wholesale') ? '<span class="badge bg-primary">W</span>' : '';
+
+                list.innerHTML += `<div class="col-6 col-md-4 col-lg-3"><div class="card-premium p-0 h-100 overflow-hidden" onclick="addToCart(${p.id})">${imgHtml}<div class="p-2"><div class="d-flex justify-content-between"><span class="badge bg-light text-dark border">${p.unit || 'Pcs'}</span><span class="badge ${p.stock < (p.alert||5) ? 'bg-danger' : 'bg-success'}">${p.stock}</span></div><h6 class="fw-bold mt-2 mb-1 text-truncate">${p.name}</h6><div class="d-flex justify-content-between align-items-center"><p class="text-success fw-bold m-0">৳${displayPrice}</p>${priceLabel}</div></div></div></div>`; 
+            });
+        }
+        function filterPosProducts() { renderPosProducts(); }
+        
+        function addToCart(id) {
+            const prod = appData.products.find(p => p.id === id); if (!prod) return;
+            if (prod.stock <= 0) { alert('Out of Stock!'); return; }
+            
+            const priceMode = document.querySelector('input[name="priceMode"]:checked').value;
+            const sellingPrice = (priceMode === 'wholesale' && prod.whole) ? prod.whole : prod.sell;
+            const exist = cart.find(c => c.id === id && c.sell === sellingPrice);
+            
+            if (exist) { if(exist.qty >= prod.stock) { alert('Stock Limit!'); return; } exist.qty++; } 
+            else { cart.push({ id: prod.id, name: prod.name, sell: sellingPrice, qty: 1 }); }
+            updateCartBadge();
+            const btn = document.getElementById('floating-cart-btn'); 
+            if(btn) {
+                btn.classList.add('animate__animated', 'animate__pulse'); 
+                setTimeout(()=>btn.classList.remove('animate__animated', 'animate__pulse'), 500);
+            }
+        }
+        
+        function updateCartBadge() { 
+            const count = cart.reduce((a, b) => a + b.qty, 0); 
+            const badge = document.getElementById('cart-badge');
+            if(badge) badge.innerText = count; 
+            const btn = document.getElementById('floating-cart-btn');
+            if(btn) btn.classList.toggle('hide', count === 0); 
+        }
+        
+        function openCartModal() {
+            const wrapper = document.getElementById('cart-items-wrapper'); wrapper.innerHTML = '';
+            const custSel = document.getElementById('cart-customer'); custSel.innerHTML = '<option value="Walking Customer">Walking Customer</option>';
+            appData.customers.forEach(c => custSel.innerHTML += `<option value="${c.name}">${c.name}</option>`);
+            
+            cart.forEach((c, idx) => {
+                wrapper.innerHTML += `<li class="list-group-item d-flex justify-content-between align-items-center px-0"><div class="lh-1 w-50"><h6 class="m-0 small fw-bold">${c.name}</h6><small class="text-muted">${c.sell} x ${c.qty}</small></div><div class="d-flex align-items-center gap-2"><button onclick="modQty(${idx}, -1)" class="btn btn-sm btn-light border">-</button><span class="fw-bold small" style="width:20px; text-align:center;">${c.qty}</span><button onclick="modQty(${idx}, 1)" class="btn btn-sm btn-light border">+</button><button onclick="delItem(${idx})" class="btn btn-sm text-danger"><i class="fas fa-times"></i></button></div><div class="text-end" style="width:60px;"><span class="fw-bold text-success small">৳${c.sell * c.qty}</span></div></li>`;
+            });
+            document.getElementById('cart-vat-label').innerText = `VAT (${appData.settings.vatRate}%):`; 
+            updateCartTotals(); 
+            new bootstrap.Modal(document.getElementById('cartModal')).show();
+        }
+        
+        function modQty(idx, action) { const item = cart[idx]; const prod = appData.products.find(p => p.id === item.id); if (action === 1 && item.qty >= prod.stock) { alert('Stock Limit!'); return; } item.qty += action; if (item.qty < 1) item.qty = 1; openCartModal(); }
+        function delItem(idx) { cart.splice(idx, 1); updateCartBadge(); if(cart.length===0) bootstrap.Modal.getInstance(document.getElementById('cartModal')).hide(); else openCartModal(); }
+        
+        function updateCartTotals() {
+            const sub = cart.reduce((a, b) => a + (b.sell * b.qty), 0); 
+            const vat = Math.round(sub * (appData.settings.vatRate / 100)); 
+            const disc = parseFloat(document.getElementById('cart-disc').value) || 0; 
+            const total = Math.round(sub + vat - disc);
+            document.getElementById('cart-sub').innerText = sub; document.getElementById('cart-vat').innerText = vat; document.getElementById('cart-total').innerText = total; calcChange();
+        }
+        
+        function toggleDueInput() { const type = document.querySelector('input[name="payType"]:checked').value; const paidInput = document.getElementById('cart-paid'); if (type === 'Due') { paidInput.value = 0; } else { paidInput.value = document.getElementById('cart-total').innerText; } calcChange(); }
+        function calcChange() { const total = parseFloat(document.getElementById('cart-total').innerText); const paid = parseFloat(document.getElementById('cart-paid').value) || 0; const badge = document.getElementById('cart-change'); if (paid < total) { badge.innerText = `Due: ${total - paid}`; badge.className = "fw-bold text-danger"; } else { badge.innerText = `Change: ${paid - total}`; badge.className = "fw-bold text-success"; } }
+        
+        async function processSale() {
+            if(cart.length === 0) return;
+            const total = parseFloat(document.getElementById('cart-total').innerText); 
+            let paid = parseFloat(document.getElementById('cart-paid').value) || 0; 
+            const type = document.querySelector('input[name="payType"]:checked').value; 
+            let due = 0; if(paid < total) { due = total - paid; }
+            let totalCost = 0; 
+            
+            for (const c of cart) {
+                const p = appData.products.find(x => x.id === c.id); 
+                if(p) { p.stock -= c.qty; totalCost += (p.buy * c.qty); await db.products.update(p.id, {stock: p.stock}); } 
+            }
+            
+            const custName = document.getElementById('cart-customer').value; 
+            const custObj = appData.customers.find(c => c.name === custName); 
+            
+            const sale = { 
+                branchId: currentBranch, date: new Date().toLocaleDateString(), time: new Date().toLocaleTimeString(), 
+                items: [...cart], subTotal: parseFloat(document.getElementById('cart-sub').innerText), vat: parseFloat(document.getElementById('cart-vat').innerText), 
+                vatRate: appData.settings.vatRate, discount: parseFloat(document.getElementById('cart-disc').value) || 0, grandTotal: total, totalCost: totalCost, 
+                paid: paid, due: due, payType: type, customer: custName, cMobile: custObj?.mobile || '', cAddr: custObj?.address || '' 
+            };
+            
+            const saleId = await db.sales.add(sale);
+            sale.id = saleId;
+            appData.sales.push(sale);
+            cart = []; updateCartBadge(); 
+            bootstrap.Modal.getInstance(document.getElementById('cartModal')).hide(); 
+            printInvoice(sale); renderDashboard(); renderPosProducts();
+        }
+
+        // --- 7. ADMIN, CRM, EXPENSE & TRANSFER ---
+        function openBranchModal() { 
+            document.getElementById('br-name').value=''; 
+            document.getElementById('br-loc').value=''; 
+            new bootstrap.Modal(document.getElementById('branchModal')).show(); 
+        }
+
+        async function saveBranch() {
+            const name = document.getElementById('br-name').value; const loc = document.getElementById('br-loc').value;
+            if(!name) return alert("Branch Name required");
+            const b = { name, loc }; const id = await db.branches.add(b); b.id = id; appData.branches.push(b); renderBranches();
+            bootstrap.Modal.getInstance(document.getElementById('branchModal')).hide();
+        }
+        function renderBranches() { const list = document.getElementById('branch-list'); list.innerHTML=''; appData.branches.forEach(b => list.innerHTML+=`<li class="list-group-item d-flex justify-content-between">${b.name}<span class="badge bg-secondary">${b.loc}</span></li>`); }
+
+        function openUserModal() { 
+            document.getElementById('u-name').value=''; document.getElementById('u-user').value=''; document.getElementById('u-pass').value=''; 
+            const sel = document.getElementById('u-branch'); sel.innerHTML=''; appData.branches.forEach(b => sel.innerHTML+=`<option value="${b.id}">${b.name}</option>`); 
+            new bootstrap.Modal(document.getElementById('userModal')).show(); 
+        }
+
+        async function saveUser() {
+            const name = document.getElementById('u-name').value; const user = document.getElementById('u-user').value;
+            const pass = document.getElementById('u-pass').value; const role = document.getElementById('u-role').value; const bId = parseInt(document.getElementById('u-branch').value);
+            if(!user || !pass) return alert("Fill all fields");
+            const u = { name, user, pass, role, branchId: bId }; const id = await db.users.add(u); u.id = id; appData.users.push(u); renderUsers();
+            bootstrap.Modal.getInstance(document.getElementById('userModal')).hide();
+        }
+        function renderUsers() { const list = document.getElementById('user-list'); list.innerHTML=''; appData.users.forEach(u => { const bName = appData.branches.find(b=>b.id==u.branchId)?.name || 'N/A'; list.innerHTML+=`<tr><td>${u.name}</td><td>${u.role}</td><td>${bName}</td><td>${u.user}</td><td><i class="fas fa-check text-success"></i></td></tr>`; }); }
+
+        function openCustomerModal() { 
+            document.getElementById('c-name').value=''; document.getElementById('c-mobile').value=''; document.getElementById('c-address').value=''; 
+            new bootstrap.Modal(document.getElementById('customerModal')).show(); 
+        }
+
+        async function saveCustomer() {
+            const name = document.getElementById('c-name').value; const mobile = document.getElementById('c-mobile').value; const addr = document.getElementById('c-address').value;
+            if(!name) return alert("Name required");
+            const c = { name, mobile, address: addr }; const id = await db.customers.add(c); c.id = id; appData.customers.push(c); renderCustomers();
+            bootstrap.Modal.getInstance(document.getElementById('customerModal')).hide();
+        }
+        function renderCustomers(){const l=document.getElementById('crm-list');l.innerHTML='';appData.customers.forEach(c=>{const sales=appData.sales.filter(s=>s.customer===c.name);const due=sales.reduce((a,b)=>a+b.due,0)-appData.payments.filter(p=>p.customer===c.name).reduce((a,b)=>a+b.amount,0);l.innerHTML+=`<li class="list-group-item d-flex justify-content-between" onclick="openCustomerProfile('${c.name}')"><div><h6>${c.name}</h6><small>${c.mobile}</small></div><div class="fw-bold ${due>0?'text-danger':'text-success'}">Due: ${due}</div></li>`})}
+        function openCustomerProfile(n){ 
+            const c = appData.customers.find(x=>x.name===n);
+            document.getElementById('crm-list-view').classList.add('hide'); document.getElementById('crm-profile-view').classList.remove('hide');
+            document.getElementById('cp-name').innerText=n; document.getElementById('cp-mobile').innerText=c.mobile; document.getElementById('cp-addr').innerText=c.address;
+            const sales = appData.sales.filter(s=>s.customer===n); const payments = appData.payments.filter(p=>p.customer===n);
+            const totalBuy = sales.reduce((a,b)=>a+b.grandTotal,0); const totalPaid = sales.reduce((a,b)=>a+b.paid,0) + payments.reduce((a,b)=>a+b.amount,0); const totalDue = totalBuy - totalPaid;
+            document.getElementById('cp-total').innerText = totalBuy; document.getElementById('cp-paid').innerText = totalPaid; document.getElementById('cp-due').innerText = totalDue;
+            const hList = document.getElementById('cp-history'); hList.innerHTML='';
+            sales.forEach(s=> hList.innerHTML+=`<tr><td>${s.date}<br><small>Sale</small></td><td>Inv #${s.id}</td><td class="text-end">${s.grandTotal}</td><td class="text-end text-danger">-${s.due}</td></tr>`);
+            payments.forEach(p=> hList.innerHTML+=`<tr><td>${p.date}<br><small>Pay</small></td><td>${p.note}</td><td class="text-end text-success">${p.amount}</td><td class="text-end">Rec</td></tr>`);
+        }
+        function closeCustomerProfile(){document.getElementById('crm-profile-view').classList.add('hide');document.getElementById('crm-list-view').classList.remove('hide');}
+        
+        function openDueModal() { 
+            const n = document.getElementById('cp-name').innerText; document.getElementById('dp-name').innerText = n; document.getElementById('dp-amount').value = ''; document.getElementById('dp-note').value = ''; 
+            new bootstrap.Modal(document.getElementById('duePayModal')).show(); 
+        }
+
+        async function saveDuePayment() {
+            const n = document.getElementById('dp-name').innerText; const amt = parseFloat(document.getElementById('dp-amount').value); const note = document.getElementById('dp-note').value;
+            if(!amt) return alert("Enter Amount");
+            const p = { customer: n, amount: amt, note: note, date: new Date().toLocaleDateString() };
+            const id = await db.payments.add(p); p.id = id; appData.payments.push(p);
+            openCustomerProfile(n); 
+            bootstrap.Modal.getInstance(document.getElementById('duePayModal')).hide();
+        }
+
+        function openExpenseModal() { 
+            document.getElementById('ex-amount').value = ''; document.getElementById('ex-note').value = ''; 
+            new bootstrap.Modal(document.getElementById('expenseModal')).show(); 
+        }
+
+        async function saveExpense() { 
+            const cat = document.getElementById('ex-cat').value; const amt = parseFloat(document.getElementById('ex-amount').value); const note = document.getElementById('ex-note').value; 
+            if(!amt) return alert("Enter Amount"); 
+            const exp = { branchId: currentBranch, date: new Date().toLocaleDateString(), category: cat, amount: amt, note: note };
+            const id = await db.expenses.add(exp); exp.id = id; appData.expenses.push(exp); renderExpenses(); 
+            bootstrap.Modal.getInstance(document.getElementById('expenseModal')).hide(); 
+        }
+        function renderExpenses() { const list = document.getElementById('expense-list'); list.innerHTML = ''; appData.expenses.filter(e => e.branchId == currentBranch).forEach(ex => { list.innerHTML += `<tr><td>${ex.date}</td><td><span class="badge bg-secondary">${ex.category}</span> ${ex.note}</td><td class="text-end fw-bold">৳${ex.amount}</td><td>#</td></tr>`; }); }
+
+        function openTransferModal() { 
+            const pSel = document.getElementById('tr-product'); pSel.innerHTML = '<option value="">Select Product</option>';
+            appData.products.filter(p => p.branchId == currentBranch).forEach(p => pSel.innerHTML += `<option value="${p.id}">${p.name}</option>`);
+            const dSel = document.getElementById('tr-dest'); dSel.innerHTML = '';
+            appData.branches.filter(b => b.id != currentBranch).forEach(b => dSel.innerHTML += `<option value="${b.id}">${b.name}</option>`);
+            document.getElementById('tr-qty').value = ''; document.getElementById('tr-avail').innerText = '0';
+            new bootstrap.Modal(document.getElementById('transferModal')).show(); 
+        }
+
+        function updateTransferMax(el) { const p = appData.products.find(x => x.id == el.value); if(p) document.getElementById('tr-avail').innerText = p.stock; }
+        
+        async function sendStock() {
+            const pid = parseInt(document.getElementById('tr-product').value); const tid = parseInt(document.getElementById('tr-dest').value); const qty = parseInt(document.getElementById('tr-qty').value);
+            if(!pid || !tid || !qty) return alert("Invalid Input");
+            const prod = appData.products.find(p => p.id === pid);
+            if(prod.stock < qty) return alert("Not enough stock");
+            
+            prod.stock -= qty; await db.products.update(prod.id, {stock: prod.stock});
+            
+            // Check if product exists in dest branch (by barcode)
+            let destProd = appData.products.find(p => p.branchId == tid && p.barcode === prod.barcode);
+            if(destProd) {
+                destProd.stock += qty; await db.products.update(destProd.id, {stock: destProd.stock});
+            } else {
+                const newP = {...prod}; delete newP.id; newP.branchId = tid; newP.stock = qty;
+                const newId = await db.products.add(newP); newP.id = newId; appData.products.push(newP);
+            }
+            
+            const tr = { fromBranch: currentBranch, toBranch: tid, item: prod.name, qty: qty, date: new Date().toLocaleDateString() };
+            const trId = await db.transfers.add(tr); tr.id = trId; appData.transfers.push(tr);
+            renderTransfers(); 
+            bootstrap.Modal.getInstance(document.getElementById('transferModal')).hide();
+        }
+        function renderTransfers() {
+            const inc = document.getElementById('incoming-list'); const out = document.getElementById('outgoing-list'); inc.innerHTML=''; out.innerHTML='';
+            appData.transfers.forEach(t => {
+                if(t.toBranch == currentBranch) { const from = appData.branches.find(b=>b.id==t.fromBranch)?.name; inc.innerHTML+=`<tr><td>${from}</td><td>${t.item}</td><td>${t.qty}</td><td><i class="fas fa-check text-success"></i></td></tr>`; }
+                if(t.fromBranch == currentBranch) { const to = appData.branches.find(b=>b.id==t.toBranch)?.name; out.innerHTML+=`<tr><td>${to}</td><td>${t.item}</td><td>${t.qty}</td><td><span class="badge bg-success">Sent</span></td></tr>`; }
+            });
+        }
+
+        // --- 8. UTILITIES ---
+        function toggleScanner() { 
+            const el = document.getElementById('scanner-container'); 
+            if(el.classList.contains('hide')) { 
+                el.classList.remove('hide'); 
+                scanner = new Html5Qrcode("reader"); 
+                scanner.start({ facingMode: "environment" }, { fps: 10 }, (decodedText) => { 
+                    handleGlobalScan(decodedText);
+                    toggleScanner(); 
+                }).catch(err => { console.log(err); alert("Camera Permission Denied!"); el.classList.add('hide'); });
+            } else { 
+                el.classList.add('hide'); 
+                if(scanner) scanner.stop().then(() => scanner.clear()); 
+            } 
+        }
+
+        function printInvoice(sale) {
+            document.getElementById('pr-shop').innerText = appData.license.shopName;
+            document.getElementById('pr-addr').innerText = appData.settings.address;
+            document.getElementById('pr-mobile').innerText = appData.settings.mobile;
+            document.getElementById('pr-cust').innerText = sale.customer;
+            document.getElementById('pr-inv').innerText = sale.id;
+            document.getElementById('pr-date').innerText = sale.date + ' ' + sale.time;
+            const tbody = document.getElementById('pr-body'); tbody.innerHTML = '';
+            sale.items.forEach(item => { tbody.innerHTML += `<tr><td>${item.name}</td><td class="text-right">${item.qty}</td><td class="text-right">${item.sell * item.qty}</td></tr>`; });
+            document.getElementById('pr-sub').innerText = sale.subTotal; 
+            document.getElementById('pr-vat-rate').innerText = sale.vatRate; 
+            document.getElementById('pr-vat').innerText = sale.vat; 
+            document.getElementById('pr-disc').innerText = sale.discount; 
+            document.getElementById('pr-total').innerText = sale.grandTotal; 
+            document.getElementById('pr-paid').innerText = sale.paid; 
+            if(sale.due > 0) {
+                document.getElementById('pr-change').innerText = '0';
+                document.getElementById('pr-due-row').style.display = 'block';
+                document.getElementById('pr-due').innerText = sale.due;
+            } else {
+                document.getElementById('pr-change').innerText = sale.paid - sale.grandTotal;
+                document.getElementById('pr-due-row').style.display = 'none';
+            }
+            JsBarcode("#pr-barcode", sale.id.toString(), { height: 30, displayValue: false, width: 1.5 });
+            document.getElementById('print-invoice-content').classList.remove('hide'); 
+            document.getElementById('print-sticker-content').classList.add('hide');
+            setTimeout(() => { window.print(); }, 500);
+        }
+        
+        function printSticker(pid) { 
+            const p = appData.products.find(x => x.id === pid); 
+            document.getElementById('print-invoice-content').classList.add('hide'); 
+            document.getElementById('print-sticker-content').classList.remove('hide'); 
+            document.getElementById('st-name').innerText = p.name; 
+            document.getElementById('st-price').innerText = p.sell; 
+            JsBarcode("#st-barcode", p.barcode, { height: 40, width: 2 }); 
+            setTimeout(() => { window.print(); }, 300); 
+        }
+
+        function renderDashboard() {
+            const today = new Date().toLocaleDateString();
+            const branchSales = appData.sales.filter(s => s.branchId == currentBranch);
+            const branchExpenses = appData.expenses.filter(e => e.branchId == currentBranch);
+            const branchProducts = appData.products.filter(p => p.branchId == currentBranch);
+            
+            const todaySales = branchSales.filter(s => s.date === today);
+            const totalSale = todaySales.reduce((a,b) => a + b.grandTotal, 0);
+            const totalExp = branchExpenses.filter(e => e.date === today).reduce((a,b) => a + b.amount, 0);
+            const profit = todaySales.reduce((a,b) => a + (b.grandTotal - b.totalCost), 0) - totalExp;
+            
+            const saleEl = document.getElementById('dash-sales'); if(saleEl) saleEl.innerText = totalSale; 
+            const profitEl = document.getElementById('dash-profit'); if(profitEl) profitEl.innerText = profit; 
+            const expEl = document.getElementById('dash-exp'); if(expEl) expEl.innerText = totalExp; 
+            const lowEl = document.getElementById('dash-low'); if(lowEl) lowEl.innerText = branchProducts.filter(p => p.stock < (p.alert||5)).length;
+            
+            const stockCost = branchProducts.reduce((a,b) => a + (b.buy * b.stock), 0);
+            const stockSell = branchProducts.reduce((a,b) => a + (b.sell * b.stock), 0);
+            document.getElementById('dash-stock-cost').innerText = stockCost.toLocaleString();
+            document.getElementById('dash-stock-sell').innerText = stockSell.toLocaleString();
+
+            const ctx = document.getElementById('salesChart').getContext('2d'); if(chartInstance) chartInstance.destroy();
+            const labels = [], data = []; for (let i = 6; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); const dateStr = d.toLocaleDateString(); labels.push(dateStr.slice(0,5)); data.push(branchSales.filter(s => s.date === dateStr).reduce((a,b) => a + b.grandTotal, 0)); }
+            chartInstance = new Chart(ctx, { type: 'bar', data: { labels, datasets: [{ label: 'Sales', data, backgroundColor: '#006a4e', borderRadius: 5 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } } });
+            
+            renderBranches(); renderUsers();
+        }
+
+        function loadSettings() { document.getElementById('set-name').value = appData.license.shopName; document.getElementById('set-mobile').value = appData.settings.mobile; document.getElementById('set-address').value = appData.settings.address; document.getElementById('set-vat').value = appData.settings.vatRate; }
+        async function saveSettings() { appData.settings.mobile = document.getElementById('set-mobile').value; appData.settings.address = document.getElementById('set-address').value; appData.settings.vatRate = parseFloat(document.getElementById('set-vat').value); await db.config.put({ key: 'settings', val: appData.settings }); alert("Settings Saved!"); }
+        
+        function exportAllToExcel() { const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(appData.products), "Products"); XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(appData.sales), "Sales"); XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(appData.customers), "Customers"); XLSX.writeFile(wb, "Full_Backup.xlsx"); }
+        function downloadJsonBackup() { const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(appData)); const node = document.createElement('a'); node.setAttribute("href", dataStr); node.setAttribute("download", "zentova_backup.json"); document.body.appendChild(node); node.click(); node.remove(); }
+        async function restoreData(input){const f=input.files[0];const r=new FileReader();r.onload=async(e)=>{const d=JSON.parse(e.target.result);await db.products.bulkPut(d.products||[]);await db.sales.bulkPut(d.sales||[]);await db.customers.bulkPut(d.customers||[]);alert('Restored!');location.reload();};r.readAsText(f);}
+        
+        // NEW: EXCEL IMPORT (SETTINGS AREA)
+        async function importFromExcel(input) {
+            const file = input.files[0];
+            if(!file) return;
+            const reader = new FileReader();
+            reader.onload = async (e) => {
+                const data = new Uint8Array(e.target.result);
+                const workbook = XLSX.read(data, {type: 'array'});
+                const ws = workbook.Sheets[workbook.SheetNames[0]];
+                const jsonData = XLSX.utils.sheet_to_json(ws);
+                if(jsonData.length > 0) {
+                    // Basic bulk add logic for generic import
+                     let added = 0;
+                     for(const row of jsonData) {
+                         const name = row.Name || row.name || row['Product Name'];
+                         if(name) {
+                             // Assuming product import structure
+                             await db.products.add({
+                                 branchId: currentBranch,
+                                 name: name,
+                                 barcode: (row.Barcode||Math.random()).toString(),
+                                 buy: row.BuyPrice||0,
+                                 sell: row.RetailPrice||0,
+                                 stock: row.Stock||0
+                             });
+                             added++;
+                         }
+                     }
+                     alert(`Imported ${added} items.`);
+                     location.reload();
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        function changeLang(lang) { appData.settings.lang = lang; db.config.put({ key: 'settings', val: appData.settings }); applyLanguage(); }
+        function applyLanguage() { const lang = appData.settings.lang || 'en'; const t = translations[lang]; if(!t) return; document.documentElement.lang = lang; document.body.dir = lang === 'ar' ? 'rtl' : 'ltr'; document.querySelectorAll('[data-i18n]').forEach(el => { const key = el.getAttribute('data-i18n'); if(t[key]) { if(el.tagName === 'INPUT') el.placeholder = t[key]; else el.innerText = t[key]; } }); }
+    </script>
+</body>
+</html>
